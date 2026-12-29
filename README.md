@@ -4,7 +4,7 @@ Un skill para Claude Code que edita tus videos verticales en formato cámara din
 
 Hablas a cámara y el mundo se anima a tu alrededor. Gráficos detrás de tu silueta, escenas que toman la pantalla, zooms, subtítulos y sonidos: todo al ritmo de tu voz y con los colores, el logo y la tipografía de tu marca.
 
-Corre en tu computador. Está probado en Mac; Windows está en prueba. No necesita llaves ni cuentas de pago. Tus videos no salen de tu máquina.
+Corre en tu computador. Está probado en Mac; Windows está en prueba. No necesita llaves ni cuentas de pago. El video se edita en tu máquina y no se sube a ningún servicio de edición; Claude solo ve la transcripción y algunas imágenes para revisarlo.
 
 ## Instalarlo
 

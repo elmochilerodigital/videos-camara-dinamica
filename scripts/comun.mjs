@@ -59,6 +59,16 @@ export const archivos = (dir, fondo = 3) =>
     return d.isDirectory() ? (fondo ? archivos(p, fondo - 1) : []) : [p];
   });
 
+// fs.cpSync pierde archivos en Windows cuando la ruta lleva tildes ("C:\\Users\\José").
+export const copiarCarpeta = (de, a) => {
+  fs.mkdirSync(a, {recursive: true});
+  for (const d of fs.readdirSync(de, {withFileTypes: true})) {
+    const [x, y] = [path.join(de, d.name), path.join(a, d.name)];
+    if (d.isDirectory()) copiarCarpeta(x, y);
+    else fs.copyFileSync(x, y);
+  }
+};
+
 export const enlazarOCopiar = (de, a) => {
   fs.mkdirSync(path.dirname(a), {recursive: true});
   fs.rmSync(a, {force: true});

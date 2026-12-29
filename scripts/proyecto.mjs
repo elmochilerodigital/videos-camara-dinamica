@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {leerWav, silencios, tramos} from './audio.mjs';
-import {AUDIO, CASA, FUENTE, GENERALES, IMAGEN, MARCAS, MOTOR, PLANTILLA, VIDEO, archivos, enlazarOCopiar, escribir, falla, ffmpeg, ffprobe, leer, slug} from './comun.mjs';
+import {copiarCarpeta, AUDIO, CASA, FUENTE, GENERALES, IMAGEN, MARCAS, MOTOR, PLANTILLA, VIDEO, archivos, enlazarOCopiar, escribir, falla, ffmpeg, ffprobe, leer, slug} from './comun.mjs';
 import {exigirMotor} from './instalar.mjs';
 import {cargar, referentes, resolver} from './marcas.mjs';
 import {cargarSharp, miniaturas, quietos} from './movimiento.mjs';
@@ -88,8 +88,8 @@ export const preparar = async (madre, {marca, video, rehacer = false} = {}) => {
   const medidas = medir(fuenteVideo);
 
   fs.rmSync(t, {recursive: true, force: true});
-  fs.cpSync(path.join(PLANTILLA, 'src'), path.join(t, 'src'), {recursive: true});
-  fs.cpSync(path.join(PLANTILLA, 'public'), path.join(t, 'public'), {recursive: true});
+  copiarCarpeta(path.join(PLANTILLA, 'src'), path.join(t, 'src'));
+  copiarCarpeta(path.join(PLANTILLA, 'public'), path.join(t, 'public'));
   for (const f of ['package.json', 'tsconfig.json']) fs.copyFileSync(path.join(PLANTILLA, f), path.join(t, f));
   fs.symlinkSync(path.join(MOTOR, 'node_modules'), path.join(t, 'node_modules'), 'junction');
   fs.mkdirSync(c.entrega, {recursive: true});
@@ -434,7 +434,7 @@ export const aprobar = async (madre, {nota = '', favorito = false} = {}) => {
   fs.copyFileSync(p.ultima, path.join(temporal, ficha.video));
   fs.copyFileSync(path.join(t, 'src', 'plan.json'), path.join(temporal, 'plan.json'));
   fs.copyFileSync(path.join(t, 'src', 'palabras.json'), path.join(temporal, 'palabras.json'));
-  fs.cpSync(path.join(t, 'src', 'escenas'), path.join(temporal, 'escenas'), {recursive: true});
+  copiarCarpeta(path.join(t, 'src', 'escenas'), path.join(temporal, 'escenas'));
   const r = await abrir(t);
   try {
     await fotos(r, momentos(plan).filter((_, i, a) => i % Math.ceil(a.length / 10) === 0), path.join(temporal, 'cuadros'));

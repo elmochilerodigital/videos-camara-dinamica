@@ -9,7 +9,7 @@ import path from 'node:path';
 const voz = path.resolve(process.argv[2]);
 const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'cámara completa '));
 process.env.CREANDO_SKILLS_HOME ??= path.join(raiz, 'casa');
-const {ffmpeg, MOTOR} = await import('../scripts/comun.mjs');
+const {copiarCarpeta, ffmpeg, MOTOR} = await import('../scripts/comun.mjs');
 const {cargarSharp} = await import('../scripts/movimiento.mjs');
 const CLI = path.join(import.meta.dirname, '..', 'scripts', 'camara.mjs');
 
@@ -57,6 +57,6 @@ const salida = process.env.SALIDA;
 if (salida) {
   fs.mkdirSync(salida, {recursive: true});
   fs.copyFileSync(video, path.join(salida, 'video.mp4'));
-  fs.cpSync(path.join(taller, 'hojas'), salida, {recursive: true});
+  copiarCarpeta(path.join(taller, 'hojas'), salida);
 }
 console.log(`\nCOMPLETA: todo pasó en ${process.platform}. Remotion en ${MOTOR}`);
