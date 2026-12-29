@@ -59,6 +59,7 @@ export const explorar = (madre) => {
   const r = {
     ...c,
     videos: sueltos.filter((f) => VIDEO.test(f)),
+    videosEnInsumos: insumos.filter((f) => VIDEO.test(f)),
     logos: insumos.filter((f) => IMAGEN.test(f) && /logo|isotipo|imagotipo/i.test(path.basename(f))),
     fuentes: insumos.filter((f) => FUENTE.test(f)),
     apoyo: insumos.filter((f) => (IMAGEN.test(f) && !/logo|isotipo|imagotipo/i.test(path.basename(f))) || VIDEO.test(f) || AUDIO.test(f)),
@@ -76,7 +77,7 @@ export const preparar = async (madre, {marca, video, rehacer = false} = {}) => {
   const m = cargar(s);
   const candidatos = fs.readdirSync(c.madre).filter((f) => VIDEO.test(f));
   if (!video && candidatos.length !== 1) {
-    falla(candidatos.length ? `Hay varios videos (${candidatos.join(', ')}). Pregunta cuál se edita y pasa --video.` : 'No hay ningún video suelto en la carpeta madre.');
+    falla(candidatos.length ? `Hay varios videos (${candidatos.join(', ')}). Pregunta cuál se edita y pasa --video.` : 'No hay ningún video suelto en la carpeta madre. Si el video a editar está en otra carpeta, pasa --video con su ruta.');
   }
   const fuenteVideo = path.resolve(c.madre, video ?? candidatos[0]);
   if (!fs.existsSync(fuenteVideo)) falla(`No encuentro el video ${fuenteVideo}`);

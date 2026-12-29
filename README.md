@@ -11,9 +11,7 @@ Corre en tu computador. Está probado en Mac; Windows está en prueba. No necesi
 Abre Claude Code y pega esto:
 
 ```
-Instala este skill: https://github.com/elmochilerodigital/videos-camara-dinamica
-
-Clónalo en la carpeta de skills de mi usuario con el nombre camara-dinamica (~/.claude/skills/camara-dinamica). Después lee su SKILL.md y corre la revisión para dejar todo listo.
+Instala este skill en mi Claude: https://github.com/elmochilerodigital/videos-camara-dinamica
 ```
 
 El mismo mensaje sirve en Mac y en Windows. Claude mira en cuál estás y se adapta.
@@ -22,15 +20,22 @@ Claude revisa si ya tienes Remotion, el programa que arma el video. Si lo tienes
 
 Necesitas Node 20 o más nuevo. Si no lo tienes, Claude te lo dice y te ayuda a instalarlo.
 
+### Para Claude, si te pidieron instalar este skill
+
+1. Clona este repositorio con git en la carpeta de skills del usuario, con el nombre `camara-dinamica`. En Mac es `~/.claude/skills/camara-dinamica`; en Windows, `%USERPROFILE%\.claude\skills\camara-dinamica`. Tiene que ser un clon, no una copia, para que se actualice solo.
+2. Si la carpeta ya existe y es un clon de este repositorio, no la borres: corre `git pull --ff-only` ahí.
+3. Lee su `SKILL.md` y haz el paso 1, que revisa el computador y deja Remotion listo.
+4. Dile a la persona que ya quedó y que abra una sesión nueva para usarlo.
+
 ## Preparar tu carpeta
 
 Crea una carpeta madre para el video con esto adentro:
 
 ```
-mi-video/
-  mi-video.mp4      tu video, suelto, ya sin silencios
-  marca/            logo, colores, tipografía y material de apoyo
-  entrega/          aquí queda el video editado
+Mi proyecto/
+  mi-video.mp4        tu video, suelto, ya sin silencios
+  Inputs de marca/    logo, colores, manual de imagen y material de apoyo
+  Videos listos/      aquí queda el video editado
 ```
 
 Los nombres de las carpetas pueden ser otros.
@@ -41,10 +46,10 @@ El video debe venir con los silencios ya cortados. El skill te avisa si encuentr
 
 ## Editar un video
 
-Abre una sesión nueva de Claude Code y escribe:
+Abre una sesión nueva de Claude Code, elige tu carpeta madre y escribe:
 
 ```
-Edita este video con cámara dinámica: /ruta/a/mi-video
+Edita este video con cámara dinámica
 ```
 
 Cuéntale lo que tengas en mente: qué quieres resaltar, qué material usar, a qué se debe parecer. Si no le dices nada, te pregunta. Si no tienes nada en mente, propone.

@@ -43,11 +43,15 @@ Después de instalar Node o git en Windows, la consola abierta no los ve: pídel
 
 ## 2. Mirar la carpeta madre
 
-La persona tiene una carpeta madre con su video suelto adentro y dos subcarpetas: una con los insumos de marca (logo, colores, tipografía, material de apoyo) y otra de entrega. Los nombres varían. Si no te dio la ruta, pregúntala.
+La persona tiene una carpeta madre con su video suelto adentro y dos subcarpetas: una con los insumos de marca (logo, colores, tipografía, material de apoyo) y otra de entrega. Los nombres varían.
+
+Casi siempre la persona abre la sesión parada en esa carpeta y solo escribe "edita este video con cámara dinámica". Entonces la carpeta madre es la carpeta actual: úsala sin preguntar. Si te dio una ruta, usa esa. Pregunta solo si en la carpeta actual no hay ningún video ni subcarpetas de proyecto.
 
 Corre `explorar "<carpeta>"`. Te dice qué videos, logos, fuentes, material de apoyo y documentos hay, y qué marcas ya existen.
 
 * Si hay varios videos sueltos, pregunta cuál.
+* Si no hay ninguno suelto pero sí en la carpeta de insumos (`videosEnInsumos`), confirma con la persona si ese es el que se edita y pasa su ruta con `--video` al preparar.
+* Si no hay subcarpetas, no la mandes a crearlas: pídele el logo y los colores, y sigue.
 * Si no hay carpeta de entrega, el skill la crea.
 
 ## 3. Saber para qué marca es
