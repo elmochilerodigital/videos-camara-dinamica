@@ -1,7 +1,8 @@
 import type {ComponentType} from 'react';
 
 /**
- * Escenas hechas a la medida de este video. Cada una recibe PropsEscena (ver
- * comun.ts) más lo que venga en `props`, y se usa en plan.json por su nombre.
+ * Las escenas de ESTE video, una por idea. Reciben PropsEscena (comun.ts) más
+ * lo que venga en `props`, se arman con piezas.tsx y se usan en plan.json por
+ * su nombre. En ejemplos.tsx hay cinco resueltas para ver cómo se piensa.
  */
 export const PROPIAS: Record<string, ComponentType<any>> = {};

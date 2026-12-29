@@ -2,9 +2,9 @@
 
 Un skill para Claude Code que edita tus videos verticales en formato cámara dinámica.
 
-Hablas frente a la cámara y el video se mueve contigo. Gráficos de apoyo, escenas que toman la pantalla, cortes, zooms, subtítulos y sonidos: todo al ritmo de tu voz y con los colores, el logo y la tipografía de tu marca.
+Hablas a cámara y el mundo se anima a tu alrededor. Gráficos detrás de tu silueta, escenas que toman la pantalla, zooms, subtítulos y sonidos: todo al ritmo de tu voz y con los colores, el logo y la tipografía de tu marca.
 
-Corre en tu computador, Mac o Windows. No necesita llaves ni cuentas de pago. Tus videos no salen de tu máquina.
+Corre en tu computador. Está probado en Mac; Windows está en prueba. No necesita llaves ni cuentas de pago. Tus videos no salen de tu máquina.
 
 ## Instalarlo
 
@@ -15,6 +15,8 @@ Instala este skill: https://github.com/elmochilerodigital/videos-camara-dinamica
 
 Clónalo en la carpeta de skills de mi usuario con el nombre camara-dinamica (~/.claude/skills/camara-dinamica). Después lee su SKILL.md y corre la revisión para dejar todo listo.
 ```
+
+El mismo mensaje sirve en Mac y en Windows. Claude mira en cuál estás y se adapta.
 
 Claude revisa si ya tienes Remotion, el programa que arma el video. Si lo tienes, sigue de una. Si no, lo instala; solo pasa la primera vez y tarda unos minutos.
 
@@ -68,9 +70,17 @@ Todo vive en `~/.creando-skills`, fuera de la carpeta del skill, para que actual
 
 Se guardan los cinco videos aprobados más nuevos de cada marca, más los que marques como favoritos.
 
+## Qué usa por dentro
+
+Todo corre en tu computador. La primera vez descarga dos modelos abiertos de Hugging Face: Whisper, para oír lo que dices, y MODNet, para recortar tu silueta.
+
 ## Actualizarlo
 
-Dile a Claude: "actualiza el skill de cámara dinámica". Lo aprendido no se toca.
+Se actualiza solo. Cada vez que empiezas un video, busca si hay una versión nueva en este repositorio y la baja antes de arrancar. Tus marcas, tus correcciones y tus videos aprobados no se tocan.
+
+Si no tienes internet, sigue con la versión que ya tienes. Si cambiaste archivos del skill a mano, no los pisa: te avisa.
+
+Para que no se actualice solo, crea la variable de entorno `CREANDO_SKILLS_SIN_ACTUALIZAR` con el valor `1`.
 
 ## Licencia de Remotion
 
@@ -82,4 +92,4 @@ Este skill es el regalo de la parte 1 de la serie "Creando skills para hacerte v
 
 ## Para quien quiera revisar el código
 
-Las pruebas corren con `node --test "pruebas/*.test.mjs"` y no necesitan instalar nada.
+Las pruebas corren con `node --test "pruebas/*.test.mjs"` (Node 22) y no necesitan instalar nada. `pruebas/completa.mjs` hace un video de principio a fin y corre en GitHub, en Mac y en Windows, con cada cambio.

@@ -1,11 +1,11 @@
 ---
 name: camara-dinamica
-description: Edita videos verticales en formato cámara dinámica con Remotion. La persona habla frente a la cámara y el video se mueve con ella, con gráficos de apoyo, escenas que toman la pantalla, zooms, subtítulos y sonidos al ritmo de la voz, todo con los colores, el logo y la tipografía de su marca. Úsalo SIEMPRE que pidan "edita este video con cámara dinámica", editar un video hablado a cámara, un reel, un video vertical para redes, ponerle subtítulos, zooms o gráficos a un video, o "el siguiente video" de una marca que ya se editó con este skill. También cuando pidan instalar o revisar este skill.
+description: Edita videos verticales en formato cámara dinámica con Remotion. La persona habla a cámara y el mundo se anima alrededor de ella, con gráficos detrás de su silueta, motions a pantalla completa, zooms, subtítulos y sonidos al ritmo de la voz, todo con los colores, el logo y la tipografía de su marca. Úsalo SIEMPRE que pidan "edita este video con cámara dinámica", editar un video hablado a cámara, un reel, un video vertical para redes, ponerle subtítulos, zooms o gráficos a un video, o "el siguiente video" de una marca que ya se editó con este skill. También cuando pidan instalar o revisar este skill.
 ---
 
 # Cámara dinámica
 
-Editas un video vertical donde una persona habla frente a la cámara. El video se mueve con ella: gráficos de apoyo, escenas que toman la pantalla, cortes, zooms y sonidos, todo al ritmo de su voz. Trabajas en el computador de la persona, sin llaves ni servicios de pago.
+Editas un video vertical donde una persona habla frente a la cámara. El mundo se anima alrededor de ella: gráficos detrás de su silueta, el fondo que se vuelve escenario, motions que toman la pantalla, zooms y sonidos, todo al ritmo de su voz. Trabajas en el computador de la persona, sin llaves ni servicios de pago.
 
 Quien te habla casi nunca programa. Háblale en español sencillo, sin nombres de archivos ni de comandos salvo que pregunte. No le pidas hacer nada que puedas hacer tú.
 
@@ -21,11 +21,25 @@ Lee `referencia/edicion.md` antes de escribir tu primer plan y `referencia/plan.
 
 ## 1. Revisar que todo esté listo
 
-Corre `revisar`.
+Corre `revisar` al empezar cada video, siempre, aunque ya lo hayas usado antes. Trae la última versión del skill y mira que Remotion esté listo.
 
+* Dice `ACTUALIZADO`: vuelve a leer este archivo completo, porque pudo cambiar, y sigue con la versión nueva. Cuéntaselo a la persona en una línea.
+* Dice `AVISO` de una versión nueva: la persona cambió archivos del skill. Cuéntale y pregúntale si quiere actualizar. No borres sus cambios sin permiso.
 * Dice `LISTO`: sigue de una, sin comentar nada.
 * Dice `FALTA`: avisa que vas a instalar Remotion, que solo pasa la primera vez y tarda unos minutos, y corre `revisar --instalar`.
-* `node` no existe o es menor a la versión 20: explícale que falta Node, el programa que mueve todo esto, y pídele permiso para instalarlo. En Mac, `brew install node` si tiene Homebrew; si no, el instalador de nodejs.org. En Windows, `winget install OpenJS.NodeJS.LTS`. Después de instalar puede hacer falta abrir una sesión nueva.
+* `node` no existe o es menor a la versión 20: explícale que falta Node, el programa que mueve todo esto, y pídele permiso para instalarlo como se hace en su sistema.
+
+**Mac o Windows.** Mira en qué sistema estás antes de dar cualquier comando y no le preguntes a la persona. `revisar` también lo dice (`SISTEMA`). Los comandos del skill son los mismos en los dos; lo que cambia es esto:
+
+| | Mac | Windows |
+|---|---|---|
+| Instalar Node | `brew install node` si tiene Homebrew; si no, el instalador de nodejs.org | `winget install OpenJS.NodeJS.LTS` |
+| Instalar git, si falta | `xcode-select --install` | `winget install Git.Git` |
+| Carpeta del skill | `~/.claude/skills/camara-dinamica` | `%USERPROFILE%\.claude\skills\camara-dinamica` |
+| Rutas | `/Users/nombre/Videos/mi-video` | `C:\Users\nombre\Videos\mi-video`, siempre entre comillas |
+| Abrir el video terminado | `open "<video>"` | `start "" "<video>"` en cmd, `Invoke-Item "<video>"` en PowerShell |
+
+Después de instalar Node o git en Windows, la consola abierta no los ve: pídele que cierre Claude Code, lo abra de nuevo y repita su pedido. Si Windows muestra un aviso del antivirus o del firewall la primera vez, es el navegador interno de Remotion; explícaselo y que la persona decida.
 
 ## 2. Mirar la carpeta madre
 
@@ -44,7 +58,7 @@ Nunca adivines la marca.
 * Hay varias y no dijo cuál: pregunta.
 * Nombró una que no existe, o no hay ninguna: créala (paso 4).
 
-Con la marca definida corre `marca memoria --marca <nombre>` y lee todo lo que devuelve: colores, correcciones generales, correcciones de la marca y los videos aprobados. Las correcciones son órdenes para este video. Si hay videos aprobados, abre el `plan.json` del más nuevo (la ruta sale ahí) y mira dos o tres de sus cuadros: el video nuevo arranca desde ese estilo, con su ritmo, sus tipos de escena y la posición de sus subtítulos.
+Con la marca definida corre `marca memoria --marca <nombre>` y lee todo lo que devuelve: colores, correcciones generales, correcciones de la marca y los videos aprobados. Las correcciones son órdenes para este video. Si hay videos aprobados, abre el `plan.json` del más nuevo (la ruta sale ahí) y mira dos o tres de sus cuadros y su `escenas/propias.tsx`: el video nuevo arranca desde ese estilo, con su ritmo, su manera de dibujar y la posición de sus subtítulos. Las ideas son nuevas; el estilo se hereda.
 
 ## 4. Crear una marca nueva
 
@@ -55,9 +69,11 @@ Saca todo de los insumos, sin inventar:
 * **Tipografía.** Si hay archivos de fuente en los insumos, van con `--origen`. Si solo se sabe el nombre, se busca sola en Google Fonts. Si no se sabe nada, no pongas ninguna: queda una neutra.
 
 ```
-marca crear "<nombre>" --principal #... --acento #... --oscuro #... --claro #... --logo "<archivo>"
+marca crear "<nombre>" --principal #... --acento #... --oscuro #... --claro #... --fondo claro|oscuro|marca --logo "<archivo>"
 marca fuente "<familia>" --marca <nombre> --uso titulo|texto|ambos [--origen "<archivo o carpeta>"]
 ```
+
+`--fondo` es el fondo de los motions y decide a qué se parece el video. Míralo en la página o en las piezas de la marca: si su web es blanca o crema, es `claro`; si es negra o muy oscura, `oscuro`; si sus piezas van sobre su color, `marca`. `claro` y `oscuro` también se toman de la marca (un crema, un azul noche), no de un blanco y un negro cualquiera.
 
 Cuéntale en dos líneas qué tomaste (colores, logo, fuente) y sigue. No esperes aprobación para eso: lo corrige si quiere cuando vea el video.
 
@@ -68,11 +84,12 @@ preparar "<carpeta>" --marca <nombre> [--video "<archivo>"]
 transcribir "<carpeta>"
 ```
 
-`preparar` arma el taller fuera de la carpeta madre y avisa tres cosas que debes atender:
+`preparar` arma el taller fuera de la carpeta madre y mide dónde está la cabeza de la persona y avisa cuatro cosas que debes atender:
 
 * **Silencios largos.** El video debería venir con los silencios ya cortados. Si avisa que hay, dile a la persona cuántos y dónde, y pregúntale si sigue así o prefiere cortarlos primero. Este skill no corta silencios.
+* **Poco aire sobre la cabeza.** Los gráficos de atrás van a los lados.
 * **Video horizontal.** Se recorta a vertical. Avísale.
-* **Material de apoyo.** La lista de archivos que puedes usar en escenas `media`, con el nombre con el que quedaron.
+* **Material de apoyo.** La lista de archivos que puedes usar en escenas `media` y `media-detras`, con el nombre con el que quedaron.
 
 `transcribir` oye el video en el computador y devuelve cada palabra con su número y su segundo. La primera vez descarga el modelo de voz.
 
@@ -89,51 +106,56 @@ Corrige de la última a la primera cuando vayas a quitar palabras, porque al qui
 
 Si la persona ya dijo qué quiere (qué resaltar, qué material usar, a qué video se debe parecer), úsalo. Si no dijo nada, pregunta una sola vez si tiene algo en mente. Si no, propón tú y sigue.
 
-## 7. Medir el encuadre
+## 7. Mirar el encuadre
 
-Antes de escribir el plan, mira el video crudo. Con el plan todavía vacío corre `cuadros "<carpeta>"` y abre las imágenes que lista. Miden 432 por 768; el video mide 1080 por 1920, así que cada medida se multiplica por 2,5.
+Con el plan todavía vacío corre `cuadros "<carpeta>"` y abre las imágenes. Revisa una sola cosa: que los subtítulos queden debajo de la barbilla en todos los cuadros. Si tocan la cara, baja `subtitulos.y`. Es la misma altura para todo el video.
 
-Busca en todos los cuadros, no en uno solo, porque la persona se mueve:
+## 8. Decidir qué se ve en cada frase
 
-* **La barbilla.** La posición más baja que alcanza. `subtitulos.y` es esa altura dividida por el alto del cuadro, más 0,04. Los subtítulos quedan siempre a la misma altura, debajo de la barbilla, sin tocar la cara. Si la marca ya tiene un video aprobado, viene heredada: solo cámbiala si en este video tapa la cara.
-* **El punto más alto del pelo.** Lo que queda encima es la zona libre, donde van los gráficos que se montan sobre la persona. `zonaLibre` va en pixeles del video final: deja 130 de margen arriba y termina 30 antes del pelo. Si queda de menos de 200 de alto, no uses escenas `encima`: usa `tarjeta` y `pantalla`.
-* **El centro de la cara.** `video.foco` en fracciones (0,5 y 0,4 es lo normal). Hacia ahí hacen zoom los movimientos de cámara.
+Este paso define si el video es bueno. Lee `referencia/edicion.md` completo antes.
 
-## 8. Escribir el plan
+Parte el guion en momentos de unos dos segundos. Para cada uno pregúntate: **si le quito el audio, ¿qué imagen cuenta esta frase?** Busca una cosa o una acción, no un texto. "Es un enredo técnico" son engranajes que se traban. "Encuentra a tu cliente" es una lupa que recorre una multitud y se queda con uno. "Se te va la plata" son monedas que salen volando.
 
-El taller está en la ruta que imprimió `preparar`. Editas `src/plan.json` y, solo si hace falta una escena a la medida, `src/escenas/propias.tsx`. El criterio está en `referencia/edicion.md` y la forma de cada escena en `referencia/plan.md`.
+Piensa tres imágenes por frase y quédate con la menos obvia que se entienda de inmediato. Si lo que se te ocurre es un panel con palabras, sigue pensando.
 
-Los tiempos salen del guion: una escena entra con la palabra que la nombra, no antes ni después.
+Escribe las escenas en `src/plan.json`, dentro del taller, con su `frase` y su `imagen`. Todavía sin código. Después corre `tabla "<carpeta>"` y muéstrale esa tabla a la persona, tal cual, con una sola pregunta: si cambia algo. Es el momento barato para corregir ideas. Si dijo que no quiere revisar nada, sigue.
 
-Corre `validar "<carpeta>"`. Los errores se arreglan todos. Los avisos se leen y se decide.
+## 9. Construir las escenas
 
-## 9. Mirar antes de mostrar
+Con la tabla aprobada, escribe cada escena en `src/escenas/propias.tsx`. Lee antes `src/escenas/ejemplos.tsx`, que trae cinco resueltas, y `src/escenas/piezas.tsx`, que trae los objetos listos. La forma del plan está en `referencia/plan.md`.
 
-```
-cuadros "<carpeta>"
-```
+Pon los zooms y corre `validar "<carpeta>"`. Los errores se arreglan todos. No los esquives: si pide una escena propia, no renombres una repetida.
 
-Saca una foto de cada escena y cada movimiento. Ábrelas todas y revisa con tus ojos:
+## 10. Mirar antes de mostrar
 
-* Ningún texto ni gráfico toca la cara.
-* Los subtítulos están debajo de la barbilla y no chocan con una escena.
-* Todo texto cabe en su caja y se lee de un vistazo.
-* Los colores se distinguen del fondo.
-* El logo se ve y no está deformado.
-
-Arregla lo que falle y vuelve a sacar cuadros, con `--en 12.5,30` para mirar solo los momentos que cambiaste. No le muestres a la persona algo que tú ya viste mal.
-
-## 10. Exportar y entregar
+`cuadros "<carpeta>" --en 3.2,7.5` saca fotos sueltas y sirve para ajustar una escena mientras la construyes. Cuando estén todas:
 
 ```
-exportar "<carpeta>"
+borrador "<carpeta>"
 ```
 
-Tarda unos minutos. El video queda en la carpeta de entrega con su número de versión; nunca reemplaza uno anterior. Dile dónde quedó y cuéntale en tres o cuatro líneas qué hiciste. Pídele que lo vea y te diga qué cambiar.
+Arma el video completo en liviano, mide si las pantallas se mueven de verdad y deja hojas con dos cuadros por segundo. Si una pantalla se queda quieta más de un segundo y medio, falla: dale movimiento, córtala antes o vuelve a la persona.
+
+Abre todas las hojas y júzgalas como si el video fuera de otro. Contesta con honestidad:
+
+* ¿Cada motion se entiende sin leer nada?
+* ¿Hay dos pantallas que se parezcan entre sí? Rehaz una.
+* ¿Algún motion se ve chico, vacío o perdido en el fondo? Agrándalo.
+* ¿Se reconoce la marca por los colores y la letra?
+* ¿Hay dos textos para leer al mismo tiempo? Quita uno.
+* ¿Algo pasa por delante de la cara, se corta en el borde o tapa el subtítulo?
+* ¿El borde de la silueta está limpio?
+* ¿Verías este video completo si te saliera en el celular?
+
+Rehaz la escena más débil, aunque nada esté mal. Siempre hay una. Vuelve a correr `borrador`.
+
+Después corre `exportar "<carpeta>"`. No deja exportar sin un borrador limpio de esa misma versión. El video queda en la carpeta de entrega con su número de versión y nunca reemplaza uno anterior. Los dos comandos tardan unos minutos, porque la primera vez recortan a la persona cuadro por cuadro: córrelos en segundo plano.
+
+Dile a la persona dónde quedó y cuéntale en tres o cuatro líneas qué hiciste. Pídele que lo vea y te diga qué cambiar.
 
 ## 11. Corregir
 
-Con cada corrección: cambia el plan, mira los cuadros de lo que cambió, exporta la versión nueva.
+Con cada corrección: cambia el plan, mira los cuadros de lo que cambió, corre el borrador y exporta la versión nueva.
 
 Decide a dónde pertenece cada corrección, sin preguntarle a la persona:
 
@@ -155,15 +177,17 @@ aprobar "<carpeta>" --nota "<qué tiene de bueno este video, en una frase>"
 
 El video queda guardado como referente de su marca, con su plan y sus cuadros. El siguiente video de esa marca arranca desde ahí. Se guardan los cinco más nuevos. Si la persona dice que ese video es su favorito o el modelo a seguir, agrega `--favorito` y no sale nunca.
 
-Solo se aprueba una versión exportada en calidad final.
-
 Dile que quedó guardado y que el próximo video de esa marca va a arrancar más cerca de lo que le gusta. No prometas que ya no habrá que corregir.
 
 ## Reglas que no se rompen
 
 * Subtítulos siempre a la misma altura y debajo de la barbilla.
-* Gráficos nunca sobre la cara.
-* Nada detrás de la silueta de la persona, salvo que lo pida.
+* Cada idea lleva su propia imagen. Nada de paneles con palabras que repiten la voz.
+* La persona siempre a pantalla completa cuando está en cuadro. Nunca encogida en una tarjeta.
+* Nada por delante de la cara. Lo que va detrás de la silueta sí puede quedar tapado en parte.
+* Lo que va detrás de la silueta no pasa del 25% del video. Es un techo, no una meta.
+* Un solo texto legible a la vez.
+* Todo lo que aparece cae en su palabra.
 * La marca nunca se adivina.
 * Los silencios se avisan, no se cortan.
 * Nada se sube a ninguna red ni a ninguna nube. El video queda en la carpeta de entrega.

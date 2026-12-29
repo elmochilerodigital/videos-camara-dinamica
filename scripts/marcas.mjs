@@ -36,12 +36,18 @@ export const crear = (nombre, o) => {
         fuentes: {titulo: null, texto: null},
         archivosFuente: [],
         logo: null,
+        fondo: null,
       };
   for (const c of ['principal', 'acento', 'oscuro', 'claro']) {
     if (o[c] === undefined) continue;
     if (!HEX.test(o[c])) falla(`El color ${c} debe ser como #1a2b3c y llegó "${o[c]}".`);
     m.colores[c] = o[c];
   }
+  if (o.fondo !== undefined) {
+    if (!['claro', 'oscuro', 'marca'].includes(o.fondo)) falla('--fondo puede ser claro, oscuro o marca (el color principal).');
+    m.fondo = o.fondo;
+  }
+  if (!m.fondo) falla('Falta --fondo: claro, oscuro o marca. Es el fondo que usa la marca en su página o en sus piezas. Míralo, no lo supongas.');
   if (o.logo) {
     if (!fs.existsSync(o.logo)) falla(`No encuentro el logo: ${o.logo}`);
     const destino = `logo${path.extname(o.logo).toLowerCase()}`;

@@ -1,88 +1,76 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {revisarPlan} from '../scripts/validar.mjs';
+import {eventos, minimoDeLectura, revisarPlan} from '../scripts/validar.mjs';
 
-const base = () => ({
-  video: {archivo: 'video.mp4', duracion: 20, fps: 30, foco: {x: 0.5, y: 0.4}},
+const base = (extra = {}) => ({
+  video: {archivo: 'video.mp4', silueta: 'silueta.mp4', duracion: 12, fps: 30, foco: {x: 0.5, y: 0.4}},
+  cabeza: {arriba: 0.27, hombros: 0.55, izquierda: 0.3, derecha: 0.7},
   salida: {ancho: 1080, alto: 1920},
   subtitulos: {activos: true},
-  zonaLibre: {x: 90, y: 140, ancho: 900, alto: 240},
-  camara: [],
-  escenas: [],
-  sonidos: [],
-  musica: null,
+  zooms: [], escenas: [], sonidos: [], musica: null, ...extra,
 });
-const mundo = {existe: () => true, propia: () => false};
+const mundo = {existe: () => true, propia: (t) => t.startsWith('mi-')};
 const palabras = [{texto: 'hola', desde: 0, hasta: 0.4}];
-const titulo = (desde, hasta, extra = {}) => ({tipo: 'titulo', modo: 'encima', desde, hasta, props: {texto: 'Hola'}, ...extra});
+const E = (tipo, modo, desde, hasta, x = {}) => ({tipo, modo, desde, hasta, frase: 'a', imagen: 'b', props: {}, ...x});
+const errores = (escenas, x = {}, m = mundo) => revisarPlan(base({escenas, ...x}), palabras, m).errores.join('\n');
+const avisos = (escenas, w = palabras) => revisarPlan(base({escenas}), w, mundo).avisos.join('\n');
 
-test('un plan sano pasa sin errores', () => {
-  const p = base();
-  p.escenas = [titulo(0.1, 3), titulo(5, 8)];
-  p.camara = [{desde: 3.2, hasta: 4.8, escala: 1.12}, {desde: 9, hasta: 13, escala: 1.1}, {desde: 14, hasta: 19, escala: 1.1}];
-  const r = revisarPlan(p, palabras, mundo);
-  assert.deepEqual(r.errores, []);
-  assert.deepEqual(r.avisos, []);
+test('un plan sano pasa sin errores ni avisos', () => {
+  const p = base({escenas: [E('mi-lupa', 'detras', 0.5, 2.5), E('mi-casa', 'pantalla', 4, 7), E('boton', 'banda', 10, 12, {props: {texto: 'Agenda'}})], zooms: [{desde: 8.2, hasta: 9}]});
+  assert.deepEqual(revisarPlan(p, palabras, mundo), {errores: [], avisos: []});
 });
-
-test('dos escenas que se cruzan son un error', () => {
-  const p = base();
-  p.escenas = [titulo(1, 4), titulo(3, 6)];
-  assert.match(revisarPlan(p, palabras, mundo).errores.join('\n'), /se cruzan/);
+test('toda escena dice qué frase cuenta y con qué imagen', () => {
+  assert.match(errores([E('mi-casa', 'pantalla', 1, 4, {imagen: ''})]), /falta "frase"/);
 });
-
-test('una escena que termina después del video es un error', () => {
-  const p = base();
-  p.escenas = [titulo(18, 25)];
-  assert.match(revisarPlan(p, palabras, mundo).errores.join('\n'), /el video dura 20/);
+test('repetir una escena es error, salvo una serie', () => {
+  const dos = (x) => errores([E('mi-casa', 'pantalla', 1, 3, x), E('mi-casa', 'pantalla', 6, 8, x)]);
+  assert.match(dos({}), /aparece 2 veces/);
+  assert.doesNotMatch(dos({serie: true}), /veces/);
 });
-
-test('falta una propiedad obligatoria', () => {
-  const p = base();
-  p.escenas = [{tipo: 'chat', modo: 'tarjeta', desde: 1, hasta: 5, props: {}}];
-  assert.match(revisarPlan(p, palabras, mundo).errores.join('\n'), /falta props\.mensaje/);
+test('sin escenas hechas para el video no pasa', () => {
+  assert.match(errores([E('palabra', 'detras', 1, 3, {props: {texto: 'Hola'}})]), /mínimo 1/);
 });
-
-test('un tipo desconocido solo pasa si está en propias', () => {
-  const p = base();
-  p.escenas = [{tipo: 'etiqueta', modo: 'encima', desde: 1, hasta: 4, props: {}}];
-  assert.match(revisarPlan(p, palabras, mundo).errores.join('\n'), /no existe ni está en propias/);
-  assert.deepEqual(revisarPlan(p, palabras, {...mundo, propia: (t) => t === 'etiqueta'}).errores, []);
+test('palabra gigante y letrero a la vez es error', () => {
+  assert.match(errores([E('palabra', 'detras', 1, 3, {props: {texto: 'Uno'}}), E('letrero', 'banda', 1.5, 3, {props: {texto: 'Dos'}})]), /Un solo mensaje/);
 });
-
-test('el valor de un dato debe ser un número', () => {
-  const p = base();
-  p.escenas = [{tipo: 'dato', modo: 'pantalla', desde: 1, hasta: 4, props: {valor: '80%'}}];
-  assert.match(revisarPlan(p, palabras, mundo).errores.join('\n'), /debe ser un número/);
+test('más de 6 s sin cambios es error y más de 4 avisa', () => {
+  assert.match(errores([E('mi-a', 'detras', 0.5, 2)]), /no aguanta más de 6 s/);
+  assert.match(avisos([E('mi-a', 'detras', 2, 3), E('mi-b', 'detras', 8, 9)]), /cambio cada 2 s/);
 });
-
-test('un archivo que no existe es un error', () => {
-  const p = base();
-  p.escenas = [{tipo: 'media', modo: 'tarjeta', desde: 1, hasta: 4, props: {archivo: 'apoyo/no.png'}}];
-  assert.match(revisarPlan(p, palabras, {...mundo, existe: () => false}).errores.join('\n'), /no existe apoyo\/no\.png/);
+test('un texto que no alcanza a leerse es error', () => {
+  assert.equal(minimoDeLectura(1), 1.2);
+  assert.match(errores([E('letrero', 'banda', 1, 2.2, {props: {texto: 'uno dos tres cuatro cinco'}})]), /necesitan 1\.9 s/);
 });
-
-test('modo, sonido y escala fuera de lo permitido', () => {
-  const p = base();
-  p.escenas = [titulo(1, 4, {modo: 'flotando', sonido: 'trueno'})];
-  p.camara = [{desde: 5, hasta: 7, escala: 2}];
-  const e = revisarPlan(p, palabras, mundo).errores.join('\n');
-  assert.match(e, /el modo debe ser/);
-  assert.match(e, /no existe el sonido "trueno"/);
-  assert.match(e, /la escala va de 1 a 1\.6/);
+test('el remate se alcanza a ver, sobre todo el último', () => {
+  assert.match(errores([E('mi-a', 'pantalla', 10.8, 12, {momentos: [0.7]})]), /remate solo 0\.5 s y necesita 1\.2/);
+  assert.match(errores([E('mi-a', 'pantalla', 3, 5, {momentos: [1.7]})]), /necesita 0\.6/);
+  assert.doesNotMatch(errores([E('mi-a', 'pantalla', 10, 12, {momentos: [0.7]})]), /remate/);
 });
-
-test('un punto de lista que aparece cuando la escena se va', () => {
-  const p = base();
-  p.escenas = [{tipo: 'lista', modo: 'pantalla', desde: 2, hasta: 6, props: {puntos: [{texto: 'Uno', en: 0.5}, {texto: 'Dos', en: 3.9}]}}];
-  assert.match(revisarPlan(p, palabras, mundo).errores.join('\n'), /"Dos" aparece cuando la escena ya se va/);
+test('un zoom no arranca al volver de un motion ni debajo de uno', () => {
+  const con = (desde) => errores([E('mi-a', 'pantalla', 3, 5)], {zooms: [{desde, hasta: desde + 1}]});
+  assert.match(con(5.1), /salto/);
+  assert.match(con(4), /tapa a la persona/);
+  assert.doesNotMatch(con(6), /Zoom/);
 });
-
-test('avisa los tramos quietos, el exceso de pantalla completa y la falta de transcripción', () => {
-  const p = base();
-  p.escenas = [{tipo: 'lista', modo: 'pantalla', desde: 0, hasta: 10, props: {puntos: [{texto: 'Uno', en: 1}]}}];
-  const a = revisarPlan(p, [], mundo).avisos.join('\n');
-  assert.match(a, /no pasa nada/);
-  assert.match(a, /no se ve en el 50%/);
-  assert.match(a, /sin subtítulos/);
+test('la silueta no pasa del 25% del video', () => {
+  const p = (a, b) => errores([E('mi-a', 'detras', 1, a), E('mi-b', 'detras', 6, b)]);
+  assert.doesNotMatch(p(2.5, 7.5), /tope es 25%/);
+  assert.match(p(3, 7.5), /el 29\.2% del video y el tope es 25%/);
+});
+test('tipos, modos, archivos, tiempos, y sonidos que no existen', () => {
+  assert.match(errores([E('monedas', 'detras', 1, 3)]), /ni está en propias/);
+  assert.match(errores([E('logo', 'detras', 1, 3)]), /va en modo pantalla/);
+  assert.match(errores([E('media', 'pantalla', 1, 3)]), /falta props\.archivo/);
+  assert.match(errores([E('media', 'pantalla', 1, 3, {props: {archivo: 'apoyo/no.png'}})], {}, {...mundo, existe: () => false}), /no existe apoyo\/no\.png/);
+  assert.match(errores([E('mi-a', 'detras', 10, 20)]), /el video dura 12/);
+  assert.match(errores([E('mi-a', 'detras', 1, 3, {sonido: 'trueno'})]), /no existe el sonido/);
+});
+test('avisa si abre con motion, abusa de la pantalla, no cierra o faltan subtítulos', () => {
+  assert.match(avisos([E('mi-a', 'pantalla', 0, 6)]), /abre con la persona/);
+  assert.match(avisos([E('mi-a', 'pantalla', 0, 6)]), /no se ve en el 50%/);
+  assert.match(avisos([E('mi-a', 'detras', 1, 3)]), /llamado a la acción/);
+  assert.match(avisos([], []), /sin subtítulos/);
+});
+test('los eventos cuentan entradas, salidas y momentos', () => {
+  assert.deepEqual(eventos(base({escenas: [E('mi-a', 'detras', 1, 3, {momentos: [1]})]})), [0, 1, 2, 3, 12]);
 });

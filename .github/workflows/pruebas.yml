@@ -1,0 +1,43 @@
+name: Pruebas
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  completa:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pruebas rápidas
+        run: node --test "pruebas/*.test.mjs"
+      - name: Voz en Windows
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $v = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $v.SetOutputToWaveFile("$pwd\voz.wav")
+          $v.Speak("Hello, this is a short test of the video skill. If everything works, you will see graphics and captions.")
+          $v.Dispose()
+      - name: Voz en Mac
+        if: runner.os == 'macOS'
+        run: say -o voz.wav --data-format=LEI16@22050 "Hello, this is a short test of the video skill. If everything works, you will see graphics and captions."
+      - name: Un video de principio a fin
+        run: node pruebas/completa.mjs voz.wav
+        env:
+          SALIDA: ${{ github.workspace }}/salida
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: video-${{ matrix.os }}
+          path: salida
+          if-no-files-found: ignore

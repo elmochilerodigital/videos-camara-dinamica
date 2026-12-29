@@ -1,10 +1,12 @@
 # Criterio de edición
 
-El formato: una persona habla frente a la cámara y el video se mueve con ella. Todo lo que aparece existe para que se entienda mejor lo que dice. Si un gráfico no ayuda a entender, sobra.
+El formato: una persona habla a cámara, a pantalla completa, y el mundo se anima alrededor de ella. Los gráficos aparecen DETRÁS de su silueta, el fondo se vuelve escenario, un motion toma la pantalla y vuelve a ella. Lo propio del formato es el ritmo.
+
+Si al mirar los cuadros la persona aparece encogida en una tarjeta, o el video es la persona quieta con un título encima, no es este formato.
+
+Lo que está marcado con (se mide) lo revisa `validar`. Lo demás es criterio tuyo.
 
 ## Orden de mando
-
-Cuando dos fuentes se contradicen, gana la de arriba:
 
 1. Lo que la persona pide en esta sesión.
 2. Las correcciones de la marca.
@@ -12,82 +14,126 @@ Cuando dos fuentes se contradicen, gana la de arriba:
 4. El último video aprobado de la marca.
 5. Este documento.
 
-## Cómo leer el guion
+## Gramática
 
-Lee la transcripción completa antes de poner nada y parte el video en momentos:
+Abre con la persona (confianza). Motion para el producto y los datos. Vuelve a la persona para lo personal. Cierra con el llamado a la acción. Los cortes tienen un motivo: no se alterna por alternar. Máximo unos tres motions seguidos sin volver a la persona (se mide).
 
-* **Gancho** (los primeros 3 segundos). Tiene que pasar algo en pantalla desde el primer cuadro: un título corto arriba con la promesa del video, o un zoom de entrada.
-* **Ideas**. Cada idea nueva es candidata a una escena. Una idea, una escena.
-* **Cifras, listas, pasos, comparaciones, lo que se escribe en una pantalla**. Son las que piden gráfico.
-* **Cierre**. El llamado a la acción. Ahí va el logo.
-
-## Qué escena usar
-
-| Lo que dice | Escena | Modo habitual |
-|---|---|---|
-| La promesa del video, una frase que debe quedar | `titulo` | `encima` |
-| Un número: porcentaje, plata, tiempo, cantidad | `dato` | `encima` o `pantalla` |
-| Tres errores, cinco pasos, varias cosas seguidas | `lista` | `pantalla` o `tarjeta` |
-| Algo que se le escribe a una IA, un mensaje, un buscador | `chat` | `tarjeta` |
-| Antes y después, con y sin, bueno y malo | `comparacion` | `pantalla` |
-| Una foto, captura o video del material de apoyo | `media` | `tarjeta` o `pantalla` |
-| El cierre con la marca | `logo` | `pantalla` |
-
-Si ninguna sirve, escribe una escena propia en `src/escenas/propias.tsx`. Es mejor una escena a la medida que forzar una que no cuenta la idea.
-
-## Los tres modos
-
-* **`encima`**. El gráfico va en la zona libre, sobre la cabeza, y la persona sigue en pantalla completa. Para textos cortos: máximo cuatro o cinco palabras.
-* **`tarjeta`**. La persona se encoge a una tarjeta en la mitad de abajo y el gráfico ocupa la de arriba. Sirve cuando hay algo que leer y conviene seguir viendo a quien habla.
-* **`pantalla`**. El gráfico toma toda la pantalla y la persona solo se oye. Para lo que necesita toda la atención. Entre todas no deben pasar del 45% del video, y ninguna debería durar más de 8 segundos.
+El gancho, los primeros tres segundos, es el tramo más trabajado del video. Va sobre la persona, con algo que se mueve detrás y nada de texto que compita con el subtítulo.
 
 ## Ritmo
 
-* Algo cambia cada 3 a 5 segundos: entra una escena, sale, o se mueve la cámara. Más de 6 segundos sin nada y el video se siente quieto; `validar` lo avisa.
-* No todo es escena. Entre dos escenas la persona vuelve a pantalla completa un par de segundos. Ese respiro es parte del ritmo.
-* Varía. Tres escenas iguales seguidas cansan; alterna modos y tipos. La excepción es una serie (código 1, código 2, código 3): ahí repetir la misma forma ayuda a seguirla.
-* Una escena dura lo que dura la idea en la voz. Mínimo 1,5 segundos; un texto necesita un segundo por cada tres o cuatro palabras.
-* Dentro de una lista, cada punto aparece cuando la voz lo nombra (`en`).
+Cada dos segundos, más o menos, cambia la composición (se mide: más de 4 s quieto avisa, más de 6 s es error). Cambiar la composición es una de estas cosas:
 
-## Cámara
+* el fondo se vuelve escenario (telón)
+* entra un gráfico detrás de la persona
+* un motion toma el cuadro
+* un momento releva al anterior dentro del motion
+* se vuelve a la persona
 
-Los movimientos van donde no hay escena de pantalla o tarjeta: sirven para que los tramos de la persona sola no se queden quietos.
+Un letrero suelto no cuenta como cambio. Cuatro letreros en tres segundos no es ritmo, es ruido. En tramos cortos el ritmo se cumple con cosas sin texto: un zoom, un corte, un ícono, algo que se mueve.
 
-* **`suave`**. Entra y sale del zoom. Para subrayar una frase.
-* **`empuje`**. Se acerca despacio durante todo el tramo. Para cuando la persona va construyendo algo.
-* **`corte`**. Salta al zoom de golpe. Para una frase fuerte, una pregunta o el llamado final. Va bien con el sonido `impacto`.
+Los dos segundos orientan, no son un metrónomo. Los dos fracasos: un motion quieto diez segundos, y la persona sola con subtítulos ocho segundos.
 
-Escala de 1,08 a 1,2. Más de eso pixela y corta la cabeza. Cuatro a ocho movimientos por minuto.
+Si una idea pide más tiempo, se parte en momentos que se relevan. Nunca se congela. Lo que se mueve solo todo el tiempo (scroll, carrusel, lluvia) cumple el ritmo sin agregarle nada: lleva `"continuo": true`.
+
+## Los tres modos
+
+* **`detras`**. El sello del formato. El gráfico vive entre el fondo y la silueta. Solo funciona en la banda alta, sobre la cabeza y a sus lados; la caja ya viene puesta. Que la persona tape una parte es el efecto. Lo que hay que leer completo va a los flancos o sobre la cabeza. Con `"telon": true` el fondo se oscurece y el gráfico gana toda la atención. Alterna tramos con telón y sin telón. **Tope: entre todas no pasan del 25% del video (se mide, y pasarse es error).** Es un techo, no una cuota: un video sin nada detrás está bien. Entra solo donde el gráfico gana al ir detrás de la persona, nunca para llenar el 25%. El resto del ritmo lo ponen los motions, los zooms y la persona sola.
+* **`pantalla`**. El motion toma todo el cuadro, con corte seco. Para el producto, los datos, lo que se escribe. Grande y centrado: si el guion le dedica una frase, el gráfico ocupa el cuadro. Lo ideal es cero texto. Todas juntas ocupan más o menos un tercio del video.
+* **`banda`**. Un letrero delante de la persona, a la altura de los subtítulos. Es el mensaje del momento, no adorno. Mientras está, los subtítulos ceden solos.
+
+## Una imagen por idea
+
+Es la regla que separa un video bueno de uno aburrido. El motion no escribe lo que la voz dice: lo muestra con otra cosa.
+
+| Se dice | Aburrido | Bueno |
+|---|---|---|
+| "El problema no es la parte técnica" | Un panel que dice PROBLEMA | Engranajes girando detrás de la persona |
+| "Ahí está el oro" | La palabra ORO | Monedas que caen y llenan el cuadro |
+| "La plataforma busca a quién mostrarlo" | Una lista de públicos | Una lupa que salta por una multitud y prende a uno |
+| "Te toma horas" | "4 horas" en grande | Un reloj que se derrite o gira sin parar |
+| "Mandas mensajes y nadie contesta" | Un chat con el texto | Aviones de papel que salen y caen al piso |
+| "Tu casa siempre está fresca" | Tres puntos con chulos | Una casa donde el sol rebota en el techo |
+
+Cómo encontrarla:
+
+1. Subraya el verbo o la cosa de la frase. Esa es la imagen.
+2. Si la frase es abstracta, usa la comparación que haría una persona conversando.
+3. Dale un principio y un final. Algo pasa: llega, se rompe, se llena, se enciende. La palabra fuerte es el momento en que pasa.
+4. Que cambie de escala entre una y otra: una con muchos objetos chicos, otra con uno enorme, otra con la cámara que recorre.
+
+Lo real gana siempre: si hay fotos, capturas o videos en los insumos, van primero (`media`, `media-detras`, o la pieza `Archivo` dentro de una escena propia).
+
+Un mensaje que se escribe o una pantalla de producto se muestran solo si el guion habla de eso, y hasta ahí llegan: una sola vez, con pocas palabras y con algo que pase.
+
+La misma escena no se repite (se mide). La excepción es una serie (paso 1, paso 2), con `"serie": true`. A cada diez segundos de video le toca al menos una escena hecha para él (se mide).
+
+## Movimiento
+
+`borrador` mide los píxeles: un motion no se queda quieto más de un segundo y medio. Decir `continuo` en el plan no alcanza.
+
+* Lo que ya entró sigue vivo: flota, gira, respira, la cámara se acerca (`vaiven`, `parejo`, `Camara`).
+* Nunca un panel que entra y espera a que la voz termine. Córtalo o haz que pase algo más.
+* El movimiento cuenta la idea. Temblar por temblar es ruido.
+
+## Color
+
+Todo sale de la marca. No hay grises ni negros de fábrica: fondo, tarjetas y líneas se calculan de sus colores (`colores.fondo`, `superficie`, `linea`, `acento`, `segundo`). No escribas un color a mano, salvo el de una cosa que en la vida tiene ese color. Un motion puede cambiar de fondo (`"fondo": "marca"`) para que no se vean todos iguales.
 
 ## Subtítulos
 
-* Siempre a la misma altura, debajo de la barbilla. Nunca sobre la cara.
-* Corrige todo lo que el modelo oyó mal antes de sacar cuadros.
-* Se apagan solos durante `titulo` y `logo`, que ya traen su texto. En otra escena se apagan con `"subtitulos": false` si repiten lo que la escena ya muestra.
-* `limpio` muestra el bloque en blanco. `resaltado` pinta la palabra que suena con el color de la marca.
+* Corren siempre que la persona habla a cámara, también con gráficos detrás.
+* Un solo renglón corto, en Montserrat gruesa, blanco con borde negro. La palabra que suena crece un poco y toma el color de la marca. Eso ya lo hace el código.
+* Cada renglón es una sola idea: corta en comas, puntos y pausas. La puntuación de la transcripción manda, así que revísala en `guion`. Si falta una coma donde la persona cambia de idea, agrégala con `palabra`.
+* Siempre a la misma altura, debajo de la barbilla.
+* No suenan.
 
-## Sonidos
+**Un solo texto legible a la vez.** El subtítulo nunca convive con otro texto que haya que leer. Ceden solos ante `letrero`, `boton` y `logo`. Un motion sin texto lleva subtítulos. Si el motion trae una palabra grande o texto que leer, `"subtitulos": false`. Una palabra gigante detrás y un letrero delante tampoco van juntos (se mide).
 
-Cada escena suena al entrar sin que hagas nada: `pop` las de `encima`, `whoosh` las de `tarjeta` y `pantalla`, `teclas` el chat. Cambia uno con `"sonido"` o apágalo con `false`.
+## Tiempo de lectura
 
-* `tic` para cada punto de una lista (va en `sonidos`, en el segundo del video en que aparece el punto).
-* `impacto` para un corte de cámara o una cifra fuerte.
-* `brillo` para un resultado, un logro o el logo.
+Un texto que se lee solo vive al menos 1,2 segundos, o 0,4 más 0,3 por palabra (se mide). Si no alcanza, se quita texto; no se aprieta el reloj. La legibilidad manda sobre el ritmo.
 
-Que no suene todo. Si hay un sonido cada segundo, ninguno significa nada.
+El elemento que remata la idea entra temprano y se sostiene: al menos 0,6 segundos después de su último cambio, y 1,2 si es la última escena del video (se mide). Si la frase final es corta, la escena entra desde antes. Lo que cae en la palabra es su énfasis (el sello, el brillo), no su entrada.
 
-## Texto en pantalla
+## Sincronía
 
-* Corto. El gráfico resume lo que la voz dice; no lo transcribe.
-* Con las palabras de la persona, no con sinónimos.
-* Sin rayas como puntuación.
-* Los números, en cifras.
+Todo cae EN su palabra: la entrada de la escena, lo que se rompe, lo que se enciende, la cifra. Los tiempos salen del guion. Un gráfico que entra tarde se siente como un error.
 
-## Lo que no se hace
+Un motion termina justo donde empieza la siguiente palabra de la persona. Que no quede ella en pantalla con la boca cerrada esperando.
 
-* Gráficos sobre la cara.
-* Algo detrás de la silueta de la persona, salvo que lo pida.
-* Subtítulos que cambian de altura dentro del video.
-* Inventar datos, cifras o frases que la persona no dijo.
-* Usar material que no está en la carpeta de insumos.
-* Poner música si no hay un archivo de música en los insumos y la persona no lo pidió.
+## Zoom
+
+Subraya una palabra: una cifra, el giro del discurso (el "pero"), el beneficio, el remate.
+
+* Escala 1.12, entra en unos cuatro cuadros y suena.
+* Uno por toma (se mide). Una toma va de un motion al siguiente.
+* Nunca al volver de un motion: se siente como un salto (se mide). El énfasis va a la mitad de la toma. En tomas de menos de dos segundos, mejor sin zoom.
+* `sostenido` no suelta: la salida queda tapada por el motion que sigue. Soltar a la vista le quita fuerza a lo que acabas de subrayar.
+
+## Cortes
+
+Entre la persona y un motion se corta en seco. Nada de fundidos.
+
+## Sonido
+
+* Todo lo que aparece suena, solo. El `whoosh` es de los zooms.
+* La voz siempre por encima.
+* Elementos que entran juntos hacen un solo sonido.
+* Unos cinco acentos en todo el video van a mano en `sonidos`: el error, la plata, el logro.
+
+## Composición
+
+* Nada delante de la cara. Lo que va detrás sí puede quedar tapado en parte.
+* Nada importante pegado a los bordes ni fuera de la franja central, porque los feeds recortan. Las cajas de fábrica ya lo cumplen; una escena propia debe quedarse en su `caja`.
+* Aire entre el gráfico y el subtítulo.
+* Cada elemento reserva su sitio desde el primer cuadro y entra con opacidad y movimiento. Nunca aparece de la nada empujando a los demás.
+* El color de la marca es para acentos. Texto completo en acento sobre la persona, no.
+* Si la persona sale dentro de un mockup, es su mismo video, sincronizado. Nunca una foto congelada.
+
+## Lo que no se inventa
+
+* Cifras, datos o frases que la persona no dijo. Una gráfica es ilustración: sin números escritos que la voz no diga.
+* Nombres, correos, teléfonos o fotos de personas reales. En un mockup van nombres inventados.
+* Material que no está en los insumos.
+* Música, si no hay un archivo y no la pidió.

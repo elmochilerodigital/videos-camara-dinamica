@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "dependencies": {
     "@fontsource-variable/inter": "5.2.8",
+    "@fontsource/anton": "5.2.7",
+    "@fontsource/montserrat": "6.0.1",
     "@huggingface/transformers": "3.8.1",
     "@remotion/bundler": "4.0.552",
     "@remotion/cli": "4.0.552",

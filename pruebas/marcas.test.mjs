@@ -27,7 +27,7 @@ test('sin marcas, resolver pide crear una', () => {
 });
 
 test('crear guarda los colores y con una sola marca se usa esa', () => {
-  callado(() => M.crear('Café Ñandú', {principal: '#ff5a36'}));
+  callado(() => M.crear('Café Ñandú', {principal: '#ff5a36', fondo: 'claro'}));
   assert.deepEqual(M.listar(), ['cafe-nandu']);
   assert.equal(M.resolver(), 'cafe-nandu');
   assert.equal(marca('cafe-nandu').colores.principal, '#ff5a36');
@@ -40,12 +40,16 @@ test('crear sobre una marca que existe cambia solo lo que llega', () => {
   assert.equal(m.colores.acento, '#00ff88');
 });
 
+test('sin saber el fondo de la marca, no la crea', () => {
+  assert.throws(() => M.crear('Otra', {}), /Falta --fondo/);
+});
+
 test('un color mal escrito se rechaza', () => {
   assert.throws(() => M.crear('Otra', {principal: 'rojo'}), /debe ser como #1a2b3c/);
 });
 
 test('con varias marcas y sin nombre, no adivina', () => {
-  callado(() => M.crear('Segunda', {}));
+  callado(() => M.crear('Segunda', {fondo: 'oscuro'}));
   assert.throws(() => M.resolver(), /Hay varias marcas/);
   assert.equal(M.resolver('Segunda'), 'segunda');
   assert.throws(() => M.resolver('Tercera'), /No existe la marca/);

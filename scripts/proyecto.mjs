@@ -1,12 +1,16 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {leerWav, silencios, tramos} from './audio.mjs';
 import {AUDIO, CASA, FUENTE, GENERALES, IMAGEN, MARCAS, MOTOR, PLANTILLA, VIDEO, archivos, enlazarOCopiar, escribir, falla, ffmpeg, ffprobe, leer, slug} from './comun.mjs';
 import {exigirMotor} from './instalar.mjs';
 import {cargar, referentes, resolver} from './marcas.mjs';
-import {revisarPlan} from './validar.mjs';
+import {cargarSharp, miniaturas, quietos} from './movimiento.mjs';
+import {medirCabeza, recortar} from './silueta.mjs';
+import {eventos, revisarPlan} from './validar.mjs';
 
 const ENTREGA = /entreg|final|export|salida|output|render|listo/i;
 
@@ -65,7 +69,7 @@ export const explorar = (madre) => {
   return r;
 };
 
-export const preparar = (madre, {marca, video, rehacer = false} = {}) => {
+export const preparar = async (madre, {marca, video, rehacer = false} = {}) => {
   exigirMotor();
   const c = carpetas(madre);
   const s = resolver(marca);
@@ -114,13 +118,15 @@ export const preparar = (madre, {marca, video, rehacer = false} = {}) => {
   const horizontal = medidas.ancho > medidas.alto;
   const ultimo = referentes(s)[0];
   const heredado = ultimo ? leer(path.join(ultimo.dir, 'plan.json')) : null;
+  console.log('Buscando dónde está la persona en el cuadro…');
+  const cabeza = await medirCabeza({video: path.join(t, 'public', nombreVideo), dir: path.join(t, 'mascaras'), medidas, fps: medidas.fps});
   escribir(path.join(t, 'src', 'plan.json'), {
-    video: {archivo: nombreVideo, duracion: +medidas.duracion.toFixed(3), fps: medidas.fps, foco: {x: 0.5, y: 0.35}},
+    video: {archivo: nombreVideo, silueta: 'silueta.mp4', duracion: +medidas.duracion.toFixed(3), fps: medidas.fps, foco: {x: +((cabeza.izquierda + cabeza.derecha) / 2).toFixed(3), y: +((cabeza.arriba + cabeza.hombros) / 2).toFixed(3)}},
+    cabeza,
     salida: {ancho: 1080, alto: 1920},
     marca: {...m, logo: m.logo ? deMarca(m.logo) : null, archivosFuente: m.archivosFuente.map((f) => ({...f, archivo: deMarca(f.archivo)}))},
-    subtitulos: heredado?.subtitulos ?? {activos: true, y: 0.68, tamano: 0.062, estilo: 'limpio', mayusculas: false},
-    zonaLibre: {x: 90, y: 200, ancho: 900, alto: 340},
-    camara: [],
+    subtitulos: {activos: true, y: 0.62, tamano: 0.082, mayusculas: false, fuente: null, ...heredado?.subtitulos},
+    zooms: [],
     escenas: [],
     sonidos: [],
     musica: null,
@@ -131,6 +137,9 @@ export const preparar = (madre, {marca, video, rehacer = false} = {}) => {
   console.log(`Taller: ${t}`);
   console.log(`Marca: ${m.nombre}${ultimo ? `, con referente ${ultimo.dir}` : ', sin videos aprobados todavía'}`);
   console.log(`Video: ${medidas.ancho}x${medidas.alto}, ${medidas.duracion.toFixed(1)} s, ${medidas.fps} fps`);
+  const pc = (x) => `${Math.round(x * 100)}%`;
+  console.log(`Persona: la cabeza va de ${pc(cabeza.izquierda)} a ${pc(cabeza.derecha)} del ancho y de ${pc(cabeza.arriba)} a ${pc(cabeza.hombros)} del alto`);
+  if (cabeza.arriba < 0.17) console.log('AVISO: casi no hay aire sobre la cabeza. Lo de atrás va a los lados.');
   if (horizontal) console.log('AVISO: el video es horizontal y se va a recortar a vertical.');
   if (apoyo.length) console.log(`Material de apoyo:\n${apoyo.map((a) => `  ${a.archivo}  (${a.original})`).join('\n')}`);
   if (pausas.length) {
@@ -203,6 +212,15 @@ export const palabra = (madre, indice, texto) => {
   console.log(texto?.trim() ? `${i}: "${antes}" ahora es "${texto.trim()}"` : `Se quitó "${antes}". Los números que siguen bajaron uno.`);
 };
 
+/** Deja lista la máscara de los tramos donde algo va detrás de la persona. */
+const silueta = async (t, plan, tiempos) => {
+  const detras = plan.escenas.filter((e) => e.modo === 'detras').map((e) => [e.desde, e.hasta]);
+  const rangos = tiempos ? tiempos.filter((x) => detras.some(([a, b]) => x >= a - 0.1 && x <= b + 0.1)).map((x) => [x, x]) : detras;
+  if (!rangos.length) return;
+  const video = path.join(t, 'public', plan.video.archivo);
+  await recortar({video, dir: path.join(t, 'mascaras'), salida: path.join(t, 'public', plan.video.silueta), medidas: medir(video), fps: plan.video.fps, rangos});
+};
+
 export const validar = (madre) => {
   const t = abierto(madre);
   const src = path.join(t, 'src');
@@ -236,12 +254,22 @@ const fotos = async (abiertoR, tiempos, dir) => {
   const {R, serveUrl, composition, browserExecutable} = abiertoR;
   fs.rmSync(dir, {recursive: true, force: true});
   fs.mkdirSync(dir, {recursive: true});
-  for (const s of tiempos) {
-    const frame = Math.min(composition.durationInFrames - 1, Math.max(0, Math.round(s * composition.fps)));
-    const output = path.join(dir, `${s.toFixed(2).padStart(7, '0')}s.jpg`);
-    await R.renderStill({serveUrl, composition, browserExecutable, frame, output, scale: 0.4, imageFormat: 'jpeg', jpegQuality: 82});
-    console.log(output);
+  // Un solo navegador y de a cuatro fotos a la vez: revisar no debe tomar minutos.
+  const puppeteerInstance = await R.openBrowser('chrome', {browserExecutable});
+  const cola = [...tiempos];
+  const una = async () => {
+    for (let s = cola.shift(); s !== undefined; s = cola.shift()) {
+      const frame = Math.min(composition.durationInFrames - 1, Math.max(0, Math.round(s * composition.fps)));
+      const output = path.join(dir, `${s.toFixed(2).padStart(7, '0')}s.jpg`);
+      await R.renderStill({serveUrl, composition, puppeteerInstance, frame, output, scale: 0.4, imageFormat: 'jpeg', jpegQuality: 82});
+    }
+  };
+  try {
+    await Promise.all(Array.from({length: 4}, una));
+  } finally {
+    await puppeteerInstance.close({silent: true});
   }
+  console.log(`${tiempos.length} fotos en ${dir}`);
 };
 
 const momentos = (plan) => {
@@ -249,7 +277,7 @@ const momentos = (plan) => {
     const d = e.hasta - e.desde;
     return d > 3 ? [e.desde + d * 0.35, e.hasta - 0.35] : [e.desde + d * 0.7];
   });
-  t.push(...plan.camara.map((m) => (m.desde + m.hasta) / 2));
+  t.push(...plan.zooms.map((z) => (z.desde + z.hasta) / 2));
   if (!t.length) for (let i = 0; i < 8; i++) t.push((plan.video.duracion * (i + 0.5)) / 8);
   return [...new Set(t.map((x) => +x.toFixed(2)))].sort((a, b) => a - b);
 };
@@ -259,6 +287,7 @@ export const cuadros = async (madre, {en} = {}) => {
   const t = abierto(madre);
   const lista = en ? String(en).split(',').map(Number) : momentos(plan);
   if (lista.some((x) => !Number.isFinite(x))) falla('--en va así: --en 1.5,4,12.3');
+  await silueta(t, plan, lista);
   const r = await abrir(t);
   try {
     await fotos(r, lista, path.join(t, 'cuadros'));
@@ -267,14 +296,8 @@ export const cuadros = async (madre, {en} = {}) => {
   }
 };
 
-export const exportar = async (madre, {calidad = 'final'} = {}) => {
-  const t = abierto(madre);
-  validar(madre);
-  const p = leer(path.join(t, 'proyecto.json'));
+const renderizar = async (t, salida, {crf, escala}) => {
   const r = await abrir(t);
-  const version = p.version + 1;
-  const salida = path.join(p.entrega, `${slug(path.basename(p.madre))}-v${version}.mp4`);
-  if (fs.existsSync(salida)) falla(`Ya existe ${salida} y no lo voy a reemplazar. Muévelo o cámbiale el nombre.`);
   let ultimo = -1;
   try {
     await r.R.renderMedia({
@@ -282,18 +305,100 @@ export const exportar = async (madre, {calidad = 'final'} = {}) => {
       composition: r.composition,
       browserExecutable: r.browserExecutable,
       codec: 'h264',
-      crf: calidad === 'borrador' ? 28 : 18,
-      scale: calidad === 'borrador' ? 0.5 : 1,
+      concurrency: Math.max(1, Math.min(4, Math.floor(os.cpus().length / 2))),
+      crf,
+      scale: escala,
       outputLocation: salida,
       onProgress: ({progress}) => {
-        const q = Math.floor(progress * 10);
-        if (q > ultimo) console.log(`${(ultimo = q) * 10}%`);
+        const q = Math.floor(progress * 4);
+        if (q > ultimo) console.log(`${(ultimo = q) * 25}%`);
       },
     });
   } finally {
     cerrar(r.serveUrl);
   }
-  escribir(path.join(t, 'proyecto.json'), {...p, version, ultima: salida, calidad});
+};
+
+/** Cambia si cambia cualquier cosa que se vea en el video. */
+const huella = (t) => {
+  const h = createHash('sha1');
+  for (const f of archivos(path.join(t, 'src')).sort()) h.update(path.relative(t, f)).update(fs.readFileSync(f));
+  return h.digest('hex');
+};
+
+/** Hojas de dos cuadros por segundo, para mirar el video completo de un vistazo. */
+const hojas = async (video, dir) => {
+  const sharp = cargarSharp();
+  const sueltos = path.join(dir, 'sueltos');
+  fs.rmSync(dir, {recursive: true, force: true});
+  fs.mkdirSync(sueltos, {recursive: true});
+  ffmpeg(['-i', video, '-an', '-r', '2', '-vf', 'scale=270:480', '-q:v', '3', path.join(sueltos, '%04d.jpg')]);
+  const lista = fs.readdirSync(sueltos).sort();
+  const salida = [];
+  for (let i = 0; i < lista.length; i += 24) {
+    const grupo = lista.slice(i, i + 24);
+    const archivo = path.join(dir, `hoja-${salida.length + 1}.jpg`);
+    await sharp({create: {width: 8 * 270, height: Math.ceil(grupo.length / 8) * 480, channels: 3, background: '#888'}})
+      .composite(grupo.map((f, k) => ({input: path.join(sueltos, f), left: (k % 8) * 270, top: Math.floor(k / 8) * 480})))
+      .jpeg({quality: 82})
+      .toFile(archivo);
+    salida.push(archivo);
+  }
+  fs.rmSync(sueltos, {recursive: true, force: true});
+  return salida;
+};
+
+/** Copia liviana del video completo. Aquí se ve si de verdad se mueve. */
+export const borrador = async (madre) => {
+  const t = abierto(madre);
+  const plan = validar(madre);
+  await silueta(t, plan);
+  const marca = huella(t);
+  const video = path.join(t, 'borrador.mp4');
+  await renderizar(t, video, {crf: 26, escala: 0.4});
+  const cuadrosMini = await miniaturas(video);
+  const fallas = plan.escenas
+    .filter((e) => e.modo === 'pantalla')
+    .flatMap((e) => quietos(cuadrosMini, e.desde, e.hasta).map((q) => `${e.tipo}: quieta de ${q.desde.toFixed(1)} a ${q.hasta.toFixed(1)} s`));
+  escribir(path.join(t, 'borrador.json'), {huella: marca, fallas});
+  console.log(`BORRADOR: ${video}`);
+  for (const h of await hojas(video, path.join(t, 'hojas'))) console.log(`HOJA: ${h}`);
+  if (fallas.length) falla(`Hay pantallas quietas. Dales movimiento, córtalas antes o vuelve a la persona:\n${fallas.map((f) => `  ${f}`).join('\n')}`);
+  console.log('Movimiento: bien. Ahora mira las hojas con tus ojos.');
+};
+
+/** Qué se dice y qué se ve en cada momento, para decidir las ideas antes de construir. */
+export const tabla = (madre) => {
+  const src = path.join(abierto(madre), 'src');
+  const plan = leer(path.join(src, 'plan.json'));
+  const palabras = leer(path.join(src, 'palabras.json'));
+  const dice = (a, b) => palabras.filter((p) => p.desde >= a - 0.05 && p.desde < b - 0.05).map((p) => p.texto).join(' ');
+  const fila = (a, b, ve) => console.log(`| ${a.toFixed(1)} a ${b.toFixed(1)} | ${dice(a, b)} | ${ve} |`);
+  console.log('| Segundos | Se dice | Se ve |\n|---|---|---|');
+  let x = 0;
+  for (const e of [...plan.escenas].sort((a, b) => a.desde - b.desde)) {
+    if (e.desde - x > 0.4) fila(x, e.desde, plan.zooms.some((z) => z.desde >= x && z.desde < e.desde) ? 'La persona, con un zoom' : 'La persona');
+    const donde = {detras: 'Detrás de la persona', pantalla: 'Pantalla completa', banda: 'Letrero'}[e.modo];
+    fila(e.desde, e.hasta, `${donde}: ${e.imagen ?? e.props?.texto ?? e.tipo}`);
+    x = Math.max(x, e.hasta);
+  }
+  if (plan.video.duracion - x > 0.4) fila(x, plan.video.duracion, 'La persona');
+};
+
+export const exportar = async (madre) => {
+  const t = abierto(madre);
+  const plan = validar(madre);
+  const p = leer(path.join(t, 'proyecto.json'));
+  const previo = path.join(t, 'borrador.json');
+  const b = fs.existsSync(previo) ? leer(previo) : null;
+  if (!b || b.huella !== huella(t)) falla('Primero corre: borrador. Desde el último cambio no se ha revisado el video completo.');
+  if (b.fallas.length) falla(`El borrador tiene pantallas quietas:\n${b.fallas.map((f) => `  ${f}`).join('\n')}`);
+  await silueta(t, plan);
+  const version = p.version + 1;
+  const salida = path.join(p.entrega, `${slug(path.basename(p.madre))}-v${version}.mp4`);
+  if (fs.existsSync(salida)) falla(`Ya existe ${salida} y no lo voy a reemplazar. Muévelo o cámbiale el nombre.`);
+  await renderizar(t, salida, {crf: 18, escala: 1});
+  escribir(path.join(t, 'proyecto.json'), {...p, version, ultima: salida});
   console.log(`VIDEO: ${salida}`);
 };
 
@@ -315,7 +420,9 @@ export const aprobar = async (madre, {nota = '', favorito = false} = {}) => {
     video: path.basename(p.ultima),
     duracion: d,
     escenasPorMinuto: +((plan.escenas.length * 60) / d).toFixed(1),
-    movimientosPorMinuto: +((plan.camara.length * 60) / d).toFixed(1),
+    cambiosPorMinuto: +((eventos(plan).length * 60) / d).toFixed(1),
+    zooms: plan.zooms.length,
+    porcentajeDetras: Math.round((100 * plan.escenas.filter((e) => e.modo === 'detras').reduce((s, e) => s + e.hasta - e.desde, 0)) / d),
     porcentajePantallaCompleta: Math.round((100 * plan.escenas.filter((e) => e.modo === 'pantalla').reduce((s, e) => s + e.hasta - e.desde, 0)) / d),
     tipos: plan.escenas.reduce((o, e) => ({...o, [e.tipo]: (o[e.tipo] ?? 0) + 1}), {}),
   };

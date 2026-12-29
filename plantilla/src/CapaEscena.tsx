@@ -1,46 +1,49 @@
-import {AbsoluteFill, useCurrentFrame, useVideoConfig} from 'remotion';
-import {presencia} from './Camara';
+import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import {ESCENAS} from './escenas';
+import {Escenario} from './escenas/piezas';
 import {paleta} from './estilo';
 import type {Caja, Escena, Plan} from './tipos';
 
+// Lo que sobrevive al recorte 4:5 de los feeds: fuera de esa franja nada importante.
+export const SEGURA = {arriba: 0.15, abajo: 0.85, lado: 0.055};
+
+export const cabezaEnPx = (plan: Plan) => {
+  const {ancho, alto} = plan.salida;
+  const c = plan.cabeza ?? {arriba: 0.2, hombros: 0.55, izquierda: 0.28, derecha: 0.72};
+  return {arriba: c.arriba * alto, hombros: c.hombros * alto, izquierda: c.izquierda * ancho, derecha: c.derecha * ancho};
+};
+
 export const cajaDeEscena = (escena: Escena, plan: Plan): Caja => {
   const {ancho, alto} = plan.salida;
-  if (escena.zona) return escena.zona;
-  if (escena.modo === 'encima') return plan.zonaLibre;
-  // Los márgenes dejan libre lo que tapa la interfaz de Instagram y TikTok.
-  if (escena.modo === 'tarjeta') {
-    return {x: ancho * 0.075, y: alto * 0.09, ancho: ancho * 0.85, alto: alto * 0.33};
+  const lado = ancho * SEGURA.lado;
+  // Detrás solo funciona en la banda alta: más abajo el cuerpo ocupa todo el ancho.
+  if (escena.modo === 'detras') {
+    const fondo = Math.min(cabezaEnPx(plan).hombros, alto * 0.55);
+    return {x: lado, y: alto * SEGURA.arriba, ancho: ancho - 2 * lado, alto: fondo - alto * SEGURA.arriba};
   }
-  return {x: ancho * 0.085, y: alto * 0.13, ancho: ancho * 0.83, alto: alto * 0.56};
+  if (escena.modo === 'banda') return {x: ancho * 0.08, y: alto * 0.61, ancho: ancho * 0.84, alto: alto * 0.18};
+  // Pantalla: el gráfico arriba y la banda de texto debajo, con aire entre los dos.
+  const propio = escena.subtitulos === false;
+  return {x: ancho * SEGURA.lado, y: alto * (propio ? 0.2 : 0.17), ancho: ancho * (1 - 2 * SEGURA.lado), alto: alto * (propio ? 0.6 : 0.41)};
 };
+
+const limite = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
 export const CapaEscena = ({escena, plan}: {escena: Escena; plan: Plan}) => {
   const {fps} = useVideoConfig();
   const t = useCurrentFrame() / fps;
   const duracion = escena.hasta - escena.desde;
-  const p = presencia(t, 0, duracion, 0.22);
-  // Entre dos escenas pegadas el fondo no se desvanece: no asoma el presentador.
-  const pegada = (a: number, b: number) =>
-    plan.escenas.some(
-      (o) => o !== escena && o.modo !== 'encima' && Math.abs((a === 0 ? o.hasta : o.desde) - b) < 0.05,
-    );
-  const fondo = presencia(
-    t,
-    pegada(0, escena.desde) ? -1 : 0,
-    pegada(1, escena.hasta) ? duracion + 1 : duracion,
-    0.22,
-  );
   const Componente = ESCENAS[escena.tipo];
   if (!Componente) throw new Error(`No existe la escena "${escena.tipo}"`);
-  const colores = paleta(plan.marca, escena.fondo);
+  const pantalla = escena.modo === 'pantalla';
+  const colores = paleta(plan.marca, escena.modo === 'detras' ? 'oscuro' : escena.fondo);
   const caja = cajaDeEscena(escena, plan);
+  // Pantalla corta en seco. Lo demás se despide rápido para no chocar con lo que sigue.
+  const sale = pantalla ? 1 : interpolate(t, [duracion - 0.16, duracion], [1, 0], limite);
 
   return (
-    <AbsoluteFill style={{zIndex: escena.modo === 'encima' ? 3 : 1}}>
-      {escena.modo === 'encima' ? null : (
-        <AbsoluteFill style={{backgroundColor: colores.fondo, opacity: fondo}} />
-      )}
+    <AbsoluteFill>
+      {pantalla ? <Escenario t={escena.desde + t} colores={colores} /> : null}
       <div
         style={{
           position: 'absolute',
@@ -48,8 +51,7 @@ export const CapaEscena = ({escena, plan}: {escena: Escena; plan: Plan}) => {
           top: caja.y,
           width: caja.ancho,
           height: caja.alto,
-          opacity: p,
-          transform: `translateY(${(1 - p) * 36}px)`,
+          opacity: sale,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
@@ -63,6 +65,8 @@ export const CapaEscena = ({escena, plan}: {escena: Escena; plan: Plan}) => {
           modo={escena.modo}
           colores={colores}
           marca={plan.marca}
+          cabeza={cabezaEnPx(plan)}
+          video={{archivo: plan.video.archivo, desde: escena.desde}}
         />
       </div>
     </AbsoluteFill>

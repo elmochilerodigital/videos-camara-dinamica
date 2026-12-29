@@ -1,20 +1,17 @@
 import type {ComponentType} from 'react';
-import {Chat} from './Chat';
-import {Comparacion} from './Comparacion';
-import {Dato} from './Dato';
-import {Lista} from './Lista';
+import {Boton, Letrero} from './Banda';
+import {MediaDetras, PalabraDetras} from './Detras';
 import {Logo} from './Logo';
 import {Media} from './Media';
 import {PROPIAS} from './propias';
-import {Titulo} from './Titulo';
 
+// Pocas a propósito: lo demás se construye para cada video en propias.tsx.
 export const ESCENAS: Record<string, ComponentType<any>> = {
-  titulo: Titulo,
-  dato: Dato,
-  lista: Lista,
-  chat: Chat,
+  'media-detras': MediaDetras,
+  palabra: PalabraDetras,
   media: Media,
-  comparacion: Comparacion,
   logo: Logo,
+  letrero: Letrero,
+  boton: Boton,
   ...PROPIAS,
 };

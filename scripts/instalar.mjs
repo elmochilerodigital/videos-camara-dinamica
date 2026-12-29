@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {AVISOS, actualizar} from './actualizar.mjs';
 import {MOTOR, PLANTILLA, falla, leer, npm, remotion} from './comun.mjs';
 
 const deps = () => leer(path.join(PLANTILLA, 'package.json')).dependencies;
@@ -14,6 +15,9 @@ export const faltantes = () =>
 export const revisar = async ({instalar = false} = {}) => {
   const node = Number(process.versions.node.split('.')[0]);
   if (node < 20) falla(`Tienes Node ${process.versions.node} y se necesita la versión 20 o superior.`);
+  console.log(`SISTEMA: ${{darwin: 'Mac', win32: 'Windows'}[process.platform] ?? process.platform}`);
+  const estado = instalar ? 'igual' : actualizar();
+  if (AVISOS[estado]) console.log(AVISOS[estado]);
   let faltan = faltantes();
   if (!faltan.length) return console.log('LISTO: Remotion ya está instalado. No hay que descargar nada.');
   if (!instalar) {
