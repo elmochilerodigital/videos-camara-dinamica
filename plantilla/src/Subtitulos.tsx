@@ -61,7 +61,7 @@ const TEXTO = '#ffffff';
 /** El color de la marca que se distingue del borde negro, de las letras blancas y del fondo. */
 export const colorActivo = (plan: Plan, fondo?: string) => {
   const {principal, acento} = plan.marca.colores;
-  const sirve = (c: string) => contraste(c, BORDE) >= 3 && contraste(c, TEXTO) >= 1.25 && (!fondo || contraste(c, fondo) >= 1.2);
+  const sirve = (c: string) => contraste(c, BORDE) >= 6 && contraste(c, TEXTO) >= 1.25 && (!fondo || contraste(c, fondo) >= 1.2);
   return [principal, acento].find(sirve) ?? [0.25, 0.4, 0.55].map((k) => mezcla(principal, TEXTO, k)).find(sirve) ?? '#ffd400';
 };
 
